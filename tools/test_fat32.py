@@ -28,7 +28,7 @@ CPU_SOURCES = [CPU / f"{n}.vhd" for n in       # library cpu5801
                ("lh5801_Pack", "lh5801_ISA_pkg", "lh5801_Reg", "lh5801_ALU", "lh5801_MCode", "lh5801")]
 SOURCES = [PC1500 / "components/rtl" / f"{n}.vhd" for n in ("LH5810_pkg", "LH5810", "LH5801_core")] + \
           [SIM / "microsd1500_rom_pkg.vhd"] + \
-          [DEV / n for n in ("rtl/microsd1500_rom.vhd", "rtl/sd_spi_port.vhd", "rtl/sd_pkg.vhd",
+          [DEV / n for n in ("rtl/microsd1500_rom.vhd", "rtl/sd_spi_port.vhd", "rtl/sd_image_port.vhd", "rtl/sd_pkg.vhd",
                              "rtl/microsd1500.vhd", "tb/sd_card_model.vhd", "tb/tb_rom.vhd")]
 ENV = dict(os.environ, MTOOLS_SKIP_CHECK="1")
 
@@ -427,6 +427,23 @@ def c_write_rejected():
     files = {"B.BIN": b"second"}
     s = write("A.BIN", b"first", "09") + [("A 00", None)] + write("B.BIN", b"second")
     return written("write_rejected", s, files, generics={"FAULT": 3})
+
+
+def images_on(case, names):
+    """The board with the disk images of CP/M (sd_image_port): the ROM turns them off."""
+    start = {n: data(n, 20000) for n in names}
+    start["PROG.BAS"] = data("prog", 1500)
+    files = dict(start, **{"NEW.BAS": data("new", 700)})
+    script = read_all(start) + write("NEW.BAS", files["NEW.BAS"]) + read_all({"NEW.BAS": files["NEW.BAS"]}) + list_all(files)
+    return written(case, script, files, start=start, generics={"IMAGES": "true"})
+
+
+def c_images_on():
+    return images_on("images_on", [])
+
+
+def c_images_on_files():
+    return images_on("images_on_files", ["A.IMG"])
 
 
 CASES = {n[2:]: f for n, f in list(globals().items()) if n.startswith("c_")}

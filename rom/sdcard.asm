@@ -63,7 +63,8 @@ SDREAD: SJP     SDEND
 SDINIT: LDI     A,#0
         STA     #(IODDA)
         STA     #(IOMSK)
-        STA     #(IOPC)                 ; not selected, low speed
+        LDI     A,#0x10
+        STA     #(IOPC)                 ; not selected, low speed, no translation
         LDI     A,#0xFF
         STA     #(IODDB)
         LDI     UL,#11                  ; at least 74 clocks

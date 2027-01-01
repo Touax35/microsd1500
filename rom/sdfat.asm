@@ -6,7 +6,8 @@
 ;
 ; Hardware: sd_spi_port.vhd behind an LH5810. PB = byte to send, PA = byte
 ; received, PC0 = card selected, PC1 = high speed, PC2 = start (every change),
-; IRQ = ready, PC3 = clear the CRC, CL1 = CRC good.
+; IRQ = ready, PC3 = clear the CRC, CL1 = CRC good. PC4 = 1: no disk images
+; (sd_image_port.vhd). Without that part PC4 has no effect.
 ;
 ; Root folder only, 8.3 names, one open file. Reading takes each sector as a
 ; stream and needs only the variables at VARS.
