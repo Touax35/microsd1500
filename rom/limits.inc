@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Copyright (C) 2026 Lionel Tchernatinsky
+; Copyright (C) 2026 Lionel Tchernatinsky (lionel@tchernatins.ky)
 ; Limits of the waiting loops. High byte of a 16-bit counter that runs up to 0.
 TMOINI  = 0x00          ; card start-up: 65,536 tries
 TMOTOK  = 0x00          ; first data byte: 65,536 tries

@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Copyright (C) 2026 Lionel Tchernatinsky
+; Copyright (C) 2026 Lionel Tchernatinsky (lionel@tchernatins.ky)
 ; =============================================================
 ; BASIC commands of the microSD ROM. Needs sdfat.asm and sdwrite.asm.
 ;

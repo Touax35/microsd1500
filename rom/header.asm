@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Copyright (C) 2026 Lionel Tchernatinsky
+; Copyright (C) 2026 Lionel Tchernatinsky (lionel@tchernatins.ky)
 ; =============================================================
 ; BASIC command table of the microSD ROM, at 9000H (PV = 0). The system ROM
 ; finds it by its 55H mark. Tokens E2xx belong to this page.

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: GPL-3.0-or-later
-# Copyright (C) 2026 Lionel Tchernatinsky
+# Copyright (C) 2026 Lionel Tchernatinsky (lionel@tchernatins.ky)
 """Turn the Intel HEX file of bank 0 into the two 8 KB ROM images and check them.
 
 Usage: mkrom.py microsd1500.hex low.bin high.bin

@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Copyright (C) 2026 Lionel Tchernatinsky
+; Copyright (C) 2026 Lionel Tchernatinsky (lionel@tchernatins.ky)
 ; Addresses of the interface: pc1500/devices/microsd1500/doc/SPECIFICATION.md
 ROMORG  = 0x8000        ; ROM, ME0, PV = 0, two banks chosen by PU
 TABLE   = ROMORG+0x1000 ; keyword table

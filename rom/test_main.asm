@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Copyright (C) 2026 Lionel Tchernatinsky
+; Copyright (C) 2026 Lionel Tchernatinsky (lionel@tchernatins.ky)
 ; Test program for pc1500/devices/microsd1500/tb/tb_rom.vhd. It runs at C000H and
 ; calls the entry points of the ROM (rom/microsd1500.asm) for each command that
 ; the testbench puts in MCMD, then clears MCMD.

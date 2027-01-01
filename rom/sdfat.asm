@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Copyright (C) 2026 Lionel Tchernatinsky
+; Copyright (C) 2026 Lionel Tchernatinsky (lionel@tchernatins.ky)
 ; =============================================================
 ; microSD and FAT32 routines for the LH5801: card, volume and reading.
 ; Needs sdcard.asm. Writing is in sdwrite.asm.

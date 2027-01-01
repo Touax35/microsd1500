@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Copyright (C) 2026 Lionel Tchernatinsky
+; Copyright (C) 2026 Lionel Tchernatinsky (lionel@tchernatins.ky)
 ; =============================================================
 ; FAT32 writing for the LH5801. Needs sdfat.asm and two 512-byte buffers:
 ; BUF for the data of the file, FBUF for a sector of the FAT or the folder.

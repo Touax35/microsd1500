@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Copyright (C) 2026 Lionel Tchernatinsky
+; Copyright (C) 2026 Lionel Tchernatinsky (lionel@tchernatins.ky)
 ; ROM of the microSD interface, bank 0 (PU = 0), 8000H-9FFFH (ME0, PV = 0).
 ; Bank 1 has the same entry points and table: tools/mkrom.py.
         .lh5801

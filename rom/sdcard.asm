@@ -1,5 +1,5 @@
 ; SPDX-License-Identifier: GPL-3.0-or-later
-; Copyright (C) 2026 Lionel Tchernatinsky
+; Copyright (C) 2026 Lionel Tchernatinsky (lionel@tchernatins.ky)
 ; Card commands of the microSD routines, part of sdfat.asm. A file of its own
 ; so that the command table can stand at 8800H between the two.
 
