@@ -240,3 +240,21 @@ PUTNUM: XP      VBCD
 4$:     LDA     UH
         SINM    Y
         RTN
+
+; X = the folder entry of the volume label
+FLABEL: SJP     ENTER
+        SJP     DIRINI
+        LDI     A,#0
+        STA     #(VSKIP)
+1$:     SJP     NXTENT
+        BCR     2$
+        LDI     A,#EEOF
+        RTN
+2$:     LDA     #(VENT+11)
+        ANI     A,#0x3F
+        CPI     A,#0x08
+        BZR     1$
+        SJP     SDEND
+        XP      VENT
+        REC
+        RTN

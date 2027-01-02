@@ -19,28 +19,6 @@
 ; stay reserved for a file that does not exist.
 ; =============================================================
 
-ECMDW   = 0x08          ; write command refused
-EWRITE  = 0x09          ; the card did not write, or the data read back differs
-EEXIST  = 0x16          ; the name is in use
-EFULL   = 0x17          ; no free cluster
-EROFS   = 0x18          ; the FATs are not copies of each other
-
-VNEW    = VARS+146      ; 4  cluster
-VVAL    = VARS+150      ; 4  value of a FAT entry
-VCNT    = VARS+154      ; 4
-FBLBA   = VARS+158      ; 4  sector in FBUF
-VSAV    = VARS+162      ; 4
-VWCL    = VARS+166      ; 4  first cluster of the file
-VHINT0  = VARS+170      ; 4  VHINT and VFREE before the file
-VFREE0  = VARS+174      ; 4
-VWPOS   = VARS+178      ; 2  bytes in BUF
-VBP     = VARS+180      ; 1  page of the buffer to write
-VDEL    = VARS+181      ; 1
-VBYT    = VARS+182      ; 1
-VOPOS   = VARS+183      ; 2
-VNAM2   = VARS+185      ; 11
-; free from VARS+196
-
 ; =============================================================
 ; Entry points
 ; =============================================================
@@ -62,7 +40,9 @@ FNEWV:
         BZS     3$
         LDI     A,#EROFS
         JMP     THROW
-3$:     XP      VHINT0+3
+3$:     LDI     A,#0                    ; BUF is for the new file
+        STA     #(BFV)
+        XP      VHINT0+3
         YP      VHINT+3
         SJP     MOV32
         XP      VFREE0+3
@@ -235,6 +215,8 @@ FDELV:
         LDA     #(VENT+11)
         ANI     A,#0x01
         BZR     2$
+        SJP     XISOPN                  ; an open file stays
+        BCS     2$
         LDA     #(VENT+21)
         STA     #(VWCL)
         LDA     #(VENT+20)
@@ -312,23 +294,6 @@ FRENV:  SJP     ENTER
         SJP     PUTNAM
         LDI     A,#>(FBUF)
         SJP     SDWRIT
-        REC
-        RTN
-
-FLABEL: SJP     ENTER
-        SJP     DIRINI
-        LDI     A,#0
-        STA     #(VSKIP)
-1$:     SJP     NXTENT
-        BCR     2$
-        LDI     A,#EEOF
-        RTN
-2$:     LDA     #(VENT+11)
-        ANI     A,#0x3F
-        CPI     A,#0x08
-        BZR     1$
-        SJP     SDEND
-        XP      VENT
         REC
         RTN
 

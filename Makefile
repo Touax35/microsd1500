@@ -18,7 +18,9 @@ $(LOW): $(SRC) tools/mkrom.py $(AS) $(LD)
 	@mkdir -p $(B) $(ROMDIR)
 	cp rom/*.asm rom/*.inc $(B)
 	cd $(B) && ../$(AS) -l -o -s microsd1500.asm && ../$(LD) -n -i microsd1500
-	python3 tools/mkrom.py $(B)/microsd1500.hex $(LOW) $(HIGH)
+	python3 tools/mkrom.py symbols $(B)/microsd1500.sym $(B)/common.inc
+	cd $(B) && ../$(AS) -l -o -s bank1.asm && ../$(LD) -n -i bank1
+	python3 tools/mkrom.py $(B)/microsd1500.hex $(B)/bank1.hex $(LOW) $(HIGH)
 
 clean:
 	rm -rf $(B)

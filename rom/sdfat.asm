@@ -27,82 +27,6 @@
 ; FREAD closes the file: bytes already given from that sector may be wrong.
 ; =============================================================
 
-; Error codes
-ENOCRD  = 0x01          ; no card
-EBADCD  = 0x02          ; card cannot be used
-EINITO  = 0x03          ; card start-up timeout
-ECMD    = 0x04          ; read command refused
-ETOKTO  = 0x05          ; no data from the card
-ETOKEN  = 0x06          ; card reported a read error
-ECRC    = 0x07          ; data CRC wrong
-ENOVOL  = 0x10          ; no FAT32 volume
-ENOMNT  = 0x11          ; not mounted
-ENOFIL  = 0x12          ; file not found
-ENOTOP  = 0x13          ; no open file, or no listing
-EEOF    = 0x14          ; end of file or listing
-ECHAIN  = 0x15          ; damaged cluster chain
-
-; LH5810 registers (ME1)
-IOPC    = IO+0x08
-IOMSK   = IO+0x0A
-IODDA   = IO+0x0C
-IODDB   = IO+0x0D
-IOPA    = IO+0x0E
-IOPB    = IO+0x0F
-
-; Variables. 32-bit values have the high byte first.
-VARG    = VARS+0        ; 4  command argument
-VLBA    = VARS+4        ; 4  sector number
-VPART   = VARS+8        ; 4  first sector of the volume
-VFAT    = VARS+12       ; 4  first sector of the FAT
-VDATA   = VARS+16       ; 4  sector where cluster 0 would be
-VROOT   = VARS+20       ; 4  first cluster of the root folder
-VMAXCL  = VARS+24       ; 4  last cluster of the volume
-VCLUS   = VARS+28       ; 4  current cluster
-VSIZE   = VARS+32       ; 4  file size
-VLEFT   = VARS+36       ; 4  bytes left in the file, negated
-VTMP    = VARS+40       ; 4
-VREM    = VARS+44       ; 2  bytes left in the sector, negated; 0 = none open
-VTMO    = VARS+46       ; 2  timeout counter
-VDCNT   = VARS+48       ; 2  folder sectors left, negated
-VSP     = VARS+50       ; 2  S to restore on an error
-VSPC    = VARS+52       ; 1  sectors per cluster
-VSECN   = VARS+53       ; 1  next sector in the cluster
-VCMD    = VARS+54       ; 1
-VHC     = VARS+55       ; 1  40 = card addressed in sectors, 00 = in bytes
-VV2     = VARS+56       ; 1  40 = version 2 card, 00 = version 1
-VMNT    = VARS+57       ; 1  1 = mounted
-VFST    = VARS+58       ; 1  0 = no file, 1 = open, 2 = at the end
-VLST    = VARS+59       ; 1  1 = listing started
-VERR    = VARS+60       ; 1
-VFLAG   = VARS+61       ; 1
-VOFF    = VARS+62       ; 1
-VNAME   = VARS+64       ; 11
-VENT    = VARS+80       ; 32 folder entry
-VPRV    = VARS+112      ; 4  cluster before VCLUS
-VFATSZ  = VARS+116      ; 4  sectors in one FAT
-VHINT   = VARS+120      ; 4  where the search for a free cluster starts
-VFREE   = VARS+124      ; 4  free clusters, FFFFFFFF = not known
-VFSI    = VARS+128      ; 4  FSInfo sector, 0 = none
-VSLBA   = VARS+132      ; 4  sector of the first free folder entry
-VPOS    = VARS+136      ; 2  place of the entry in VENT in its sector (VLBA)
-VSOFF   = VARS+138      ; 2  place of the first free folder entry
-VNFAT   = VARS+140      ; 1  number of FATs
-VXFLG   = VARS+141      ; 1  bit 7 = the FATs are not copies of each other
-VSLF    = VARS+142      ; 1  1 = VSLBA and VSOFF are set
-VSKIP   = VARS+143      ; 1  attributes of the entries that NXTENT skips
-FBV     = VARS+144      ; 1  1 = FBUF holds sector FBLBA
-FBD     = VARS+145      ; 1  1 = FBUF is a changed FAT sector, not yet written
-
-        .macro  XP      where           ; X = address
-        LDI     XH,#>(where)
-        LDI     XL,#<(where)
-        .endm
-        .macro  YP      where           ; Y = address
-        LDI     YH,#>(where)
-        LDI     YL,#<(where)
-        .endm
-
 ; =============================================================
 ; Entry points
 ; =============================================================
@@ -115,6 +39,9 @@ FINIT:  LDI     A,#0
         STA     #(VREM+1)
         STA     #(FBV)
         STA     #(FBD)
+        STA     #(BFV)
+        STA     #(BFD)
+        ADI     #(VGEN),#1
         REC
         RTN
 
@@ -510,6 +437,8 @@ ENTER:  LDX     S
         STA     #(VSP)
         LDA     XL
         STA     #(VSP+1)
+        LDI     A,#0
+        STA     #(VBNK)
         RTN
 
 THROW:  STA     #(VERR)
@@ -530,9 +459,7 @@ THROW:  STA     #(VERR)
         LDA     #(VSP+1)
         STA     XL
         STX     S
-        LDA     #(VERR)
-        SEC
-        RTN
+        JMP     XTHROW
 
 ; =============================================================
 ; FAT32

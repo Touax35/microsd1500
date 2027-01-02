@@ -20,71 +20,13 @@
 ;   (F6) word at an address = U
 ; =============================================================
 
-ENAME   = 0x19          ; bad file name
-ECMDU   = 0x1A          ; unknown DCMD command
-EMEM    = 0x1B          ; not enough memory
-EVERFY  = 0x1C          ; difference found by DVERIFY
-ETYPE   = 0x1D          ; not a file of this type, or damaged
-
-VSTAT   = VARS+196      ; 1  result of the last command, for DSTAT$
-VSTX    = VARS+197      ; 1  files deleted
-VOP     = VARS+198      ; 1  1 = the command writes
-VTYP    = VARS+199      ; 1  0 program, 1 M (ME0), 2 I (ME1)
-VBEG    = VARS+200      ; 1  1 = load address given
-VMODE   = VARS+201      ; 1  0 load, 1 verify, 2 chain
-VPTR    = VARS+202      ; 2  memory address
-VCN     = VARS+204      ; 2  bytes left - 1
-VWLD    = VARS+206      ; 1  1 = * and ? allowed in the name
-VPART2  = VARS+207      ; 1  parser: bit 0 = after the dot, bit 1 = * seen
-VNUM    = VARS+208      ; 4
-VHDR    = VARS+212      ; 27 file header
-VBCD    = VARS+240      ; 5
-VSTA    = VARS+246      ; 2  start of the program
-VMEM    = VARS+245      ; 1  1 = WRBLK and RDBLK use ME1
-LINE    = VARS+256      ; 32 text line
-NUMT    = VARS+288      ; 10 a number as text
-VSWAP   = VARS+304      ; 14 the state of the other file of a copy
-CBUF    = VARS+0x200    ; 512 bytes: the sector of a copy
-OLINE   = 0x7B60        ; output buffer of the system ROM, ME0
-
-HDRLEN  = 27
-STATUS  = 0x764F        ; b4 RESERVE mode
-ERRB    = 0x7885
-
-        .macro  NEXTCH  c, where        ; next character c, else branch
-        .db     0xC2
-        .db     c
-        .db     where-.-1
-        .endm
-        .macro  THISCH  c, where        ; character already read is c, else branch
-        .db     0xC4
-        .db     c
-        .db     where-.-1
-        .endm
         .macro  EXPR    where           ; expression to AR-X, error in UH: branch
-        .db     0xDE
-        .db     where-.-1
-        .endm
-        .macro  TOU     range, where    ; AR-X to U
-        .db     0xD0
-        .db     range
-        .db     where-.-1
-        .endm
-        .macro  ENDST   where           ; end of the statement, else branch
-        .db     0xC8
-        .db     where-.-1
-        .endm
-        .macro  VMJ1    n
-        .db     0xCD
-        .db     n
-        .endm
-        .macro  NEXTST                  ; next statement, Y after its end
-        DEC     Y
-        .db     0xE2
+        SJP     XEXPR0
+        BCS     where
         .endm
 
 ; Power-on: UH = 2, the search counter of the system ROM (PV = 0)
-PWRON:  SJP     FINIT
+PWRON0: SJP     FINIT
         STA     #(VSTAT)
         STA     #(VSTX)
         LDI     UH,#2
@@ -98,12 +40,23 @@ CDSAVE: LDI     A,#1
         SJP     GETM
         SJP     GETNAM
         LDA     #(VTYP)
+        BZS     5$
+        CPI     A,#4
+        BCR     6$
+        JMP     XSAVEV
+6$:     CPI     A,#3
         BZR     3$
-        ENDST   SYNT1
+        ENDST   SYNT1                   ; the active module
+        LDI     A,#0
+        STA     #(VTYP)
+        .db     0xCC,0x69
+        VMJ1    0x16
+        BCH     7$
+5$:     ENDST   SYNT1
         BII     (STATUS),#0x10
         BZR     1$
         VMJ1    0x14                    ; X = start, U = length - 1
-        BCS     2$
+7$:     BCS     2$
         NEXTST                          ; no program: nothing to save
 1$:     VMJ1    0x38                    ; reserve memory
         BCR     ERRU1
@@ -168,7 +121,7 @@ SAVE:   PSH     Y
         STA     #(VSTA)
         LDA     #(VHDR+22)
         STA     #(VSTA+1)
-        SJP     FMOUNT
+        SJP     MOUNTF
         BCS     2$
         SJP     FNEWV
         BCS     2$
@@ -296,13 +249,19 @@ LOAD0:  PSH     A
         SJP     GETM
         SJP     GETNAW
         LDA     #(VTYP)
-        BZR     LOADM
+        BZR     LOADT
         ENDST   SYNT2
         LDA     #(VMODE)
         BZR     LOAD
         .db     0xD8                    ; DLOAD of a program: typed only
         BZS     LOAD
 SYNT2:  .db     0xE4
+LOADT:  CPI     A,#3
+        BCR     LOADM
+        BZR     1$
+        ENDST   SYNT2
+        BCH     LOAD
+1$:     JMP     XLOADV
 LOADM:  NEXTCH  0x3B, 2$
         EXPR    ERRU2
         TOU     0, ERRU2
@@ -340,7 +299,7 @@ CDCHN:  LDI     A,#0
 2$:     ENDST   SYNT2
 
 LOAD:   PSH     Y
-        SJP     FMOUNT
+        SJP     MOUNTF
         BCS     1$
         SJP     FOPENV
         BCS     1$
@@ -392,6 +351,10 @@ LOAD:   PSH     Y
         STA     UL
         LDA     #(VTYP)
         BZS     LODPRG
+        CPI     A,#3
+        BZR     8$
+        JMP     LODMOD
+8$:
         ; machine code or data
         LDA     #(VHDR+1)
         SEC
@@ -460,8 +423,9 @@ LODPRG: BII     (STATUS),#0x10
 2$:     LDA     #(VHDR+1)
         CPI     A,#0x40
         BZR     LDTYP
+LODPR2:
         SJP     0xDFD9                  ; X = program start, U = room - 1
-        BCR     LDMEM
+LODPR3: BCR     LDMEM
         SJP     SETVST
         LDA     #(VHDR+24)               ; fits with its end mark?
         SEC
@@ -512,12 +476,48 @@ LDBAD:  SJP     PRGEND                  ; drops overwritten variables
         LDA     #(VSTA+1)
         STA     UL
         SJP     PRGEND                  ; no program
-        POP     A
+        LDA     #(VTYP)
+        BZS     1$
+        LDA     #(VSTA)                 ; the modules before it stay
+        STA     XH
+        LDA     #(VSTA+1)
+        STA     XL
+        DEC     X
+        .db     0xCA,0x67
+        LDA     #(VNUM)
+        STA     XH
+        LDA     #(VNUM+1)
+        STA     XL
+        .db     0xCA,0x69
+1$:     POP     A
 LDFAIL: JMP     FAIL
 LDTYP:  LDI     A,#ETYPE
         BCH     LDFAIL
 LDMEM:  LDI     A,#EMEM
         BCH     LDFAIL
+
+; DLOAD P: the room after the last module. DVERIFY P: the active module.
+LODMOD: LDA     #(VHDR+1)
+        CPI     A,#0x40
+        BZR     LDTYP
+        LDA     #(VMODE)
+        BZS     1$
+        .db     0xCC,0x69
+        LDI     UH,#0xFF
+        SEC
+        BCH     LODPR3
+1$:     .db     0xCC,0x69
+        LDA     XH
+        STA     #(VNUM)
+        LDA     XL
+        STA     #(VNUM+1)
+        VMJ1    0x14
+        BCR     2$
+        SJP     0xDFEE                  ; X = after the end mark, U = room - 1
+        BCH     LODPR3
+2$:     LDI     A,#0                    ; no program: as DLOAD
+        STA     #(VTYP)
+        BCH     LODPR2
 
 SETVST: LDA     XH
         STA     #(VSTA)
@@ -602,7 +602,7 @@ CDIR:   LDI     A,#0
         SJP     BEGIN
         ENDST   SYNT3
         PSH     Y
-        SJP     FMOUNT
+        SJP     MOUNTF
         BCS     4$
         VMJ1    0x14                    ; C = 0: no program
         BCS     5$
@@ -814,10 +814,6 @@ SHOW:   SJP     LINOUT
 CDCMD:  LDI     A,#1
         SJP     BEGIN
         SJP     GETTXT                  ; X = text, UL = length
-        CPI     UL,#0
-        BZS     11$
-        CPI     UL,#41
-        BCS     11$
         LDA     XH
         STA     #(VPTR)
         LDA     XL
@@ -826,7 +822,15 @@ CDCMD:  LDI     A,#1
         STA     #(VCN+1)
         ENDST   SYNT3
         PSH     Y
-        SJP     FMOUNT
+        SJP     DOCMD
+        JMP     DONE
+
+; Do the command of VCN+1 characters at VPTR. Its result goes to VSTAT.
+DOCMD:  LDA     #(VCN+1)
+        BZS     11$
+        CPI     A,#41
+        BCS     11$
+        SJP     MOUNTF
         BCS     10$
         LDA     #(VPTR)
         STA     XH
@@ -835,7 +839,7 @@ CDCMD:  LDI     A,#1
         LDA     (X)
         ANI     A,#0xDF
         CPI     A,#0x49                 ; I
-        BZS     9$
+        BZS     16$
         PSH     A
         ; skip to the colon
         LDA     #(VCN+1)
@@ -899,11 +903,15 @@ CDCMD:  LDI     A,#1
         BZS     15$
         SJP     FRENV
         BCS     10$
-9$:     JMP     DONE
+9$:     RTN
+16$:    SJP     XCLSAL                  ; close all files, start the card again
+        SJP     FMOUNT
+        BCR     9$
+        BCH     10$
 15$:    SJP     FCOPY
         BCR     9$
 10$:    STA     #(VSTAT)
-        BCH     9$
+        RTN
 12$:    POP     A
         BCH     11$
 13$:    POP     X
@@ -1077,12 +1085,18 @@ SDENDE: SJP     ENTER
         REC
         RTN
 
+; Mount, but not while files are open: their state belongs to this mount
+MOUNTF: LDA     #(NOPN)
+        BZS     MOUNT1
+        SJP     XFLUSH
+        BCS     MOUNT2
 ; Mount unless it is done
 MOUNTN: LDA     #(VMNT)
-        BZS     1$
+        BZS     MOUNT1
         REC
         RTN
-1$:     JMP     FMOUNT
+MOUNT1: JMP     FMOUNT
+MOUNT2: RTN
 
 ; =============================================================
 ; DFRE: free blocks of 256 bytes, -1 if the card does not say
@@ -1143,99 +1157,6 @@ FREEBL: LDA     #(VFREE)
         RTN
 
 ; =============================================================
-; DSTAT$: result of the last command, "nn,text,xx,00". xx = the number of
-; files deleted, else 00
-; =============================================================
-FDSTAT: SJP     CLRLIN
-        YP      LINE
-        XP      STABLE
-1$:     LIN     X                       ; first entry with a limit above the code
-        STA     UL
-        LDA     #(VSTAT)
-        CPA     (X)
-        BCS     2$
-2$:     LDA     UL
-        CPA     #(VSTAT)
-        BCS     3$                      ; UL >= code
-        INC     X                       ; skip number and text
-4$:     LIN     X
-        BZR     4$
-        BCH     1$
-3$:     LIN     X
-        SJP     PUT2D
-5$:     LIN     X
-        BZS     6$
-        SINM    Y
-        BCH     5$
-6$:     LDA     #(VSTAT)
-        CPI     A,#0xFF
-        BZS     8$
-        LDI     A,#0
-        BCH     7$
-8$:     LDA     #(VSTX)
-7$:     SJP     PUT2D
-        LDI     A,#0x2C
-        SINM    Y
-        LDI     A,#0x30
-        SINM    Y
-        SINM    Y
-        LDA     YL
-        SEC
-        SBI     A,#<(LINE)
-        XP      LINE
-        JMP     RETSTR
-
-; A (0 to 99) as two digits to (Y). Uses UH.
-PUT2D:  LDI     UH,#0x2F
-1$:     INC     UH
-        SEC
-        SBI     A,#10
-        BCS     1$
-        REC
-        ADI     A,#10+0x30
-        PSH     A
-        LDA     UH
-        SINM    Y
-        POP     A
-        SINM    Y
-        RTN
-
-; Highest code, number, text, 0. The numbers are those that the floppy
-; drives used.
-STABLE: .db     0x00,0
-        .asciz  ", OK,"
-        .db     ECMD,74
-        .asciz  ",DRIVE NOT READY,"
-        .db     ECRC,20
-        .asciz  ",READ ERROR,"
-        .db     EWRITE,25
-        .asciz  ",WRITE ERROR,"
-        .db     ENOMNT,74
-        .asciz  ",DRIVE NOT READY,"
-        .db     ENOFIL,62
-        .asciz  ",FILE NOT FOUND,"
-        .db     EEOF,64
-        .asciz  ",FILE TYPE MISMATCH,"
-        .db     ECHAIN,71
-        .asciz  ",DIR ERROR,"
-        .db     EEXIST,63
-        .asciz  ",FILE EXISTS,"
-        .db     EFULL,72
-        .asciz  ",DISK FULL,"
-        .db     EROFS,26
-        .asciz  ",WRITE PROTECT ON,"
-        .db     ECMDU,33
-        .asciz  ",SYNTAX ERROR,"
-        .db     EMEM,0
-        .asciz  ", OK,"
-        .db     EVERFY,28
-        .asciz  ",VERIFY ERROR,"
-        .db     ETYPE,64
-        .asciz  ",FILE TYPE MISMATCH,"
-        .db     0xFF,1
-        .asciz  ",FILES SCRATCHED,"
-
-; =============================================================
 ; Common parts
 ; =============================================================
 
@@ -1274,14 +1195,21 @@ ERRNUM: STA     #(VSTAT)
         LDI     UH,#131                 ; writing
 1$:     RTN
 
-; VTYP = 1 after the letter M, 2 after I (but not the variables M$ and I$)
+; VTYP = 1 after the letter M, 2 after I, 3 after P, 4 after V, but not for the
+; variables M$, I$, P$ and V$
 GETM:   LDI     A,#0
         STA     #(VTYP)
         NEXTCH  0x4D, 1$
         LDI     A,#1
         BCH     2$
-1$:     THISCH  0x49, 4$
+1$:     THISCH  0x49, 5$
         LDI     A,#2
+        BCH     2$
+5$:     THISCH  0x50, 6$
+        LDI     A,#3
+        BCH     2$
+6$:     THISCH  0x56, 4$
+        LDI     A,#4
 2$:     PSH     A
         LDA     (Y)
         CPI     A,#0x24
@@ -1298,6 +1226,9 @@ GETM:   LDI     A,#0
 ; VMEM for the data of the file: ME1 for the I form
 BODMEM: LDA     #(VTYP)
         SHR
+        BCR     1$
+        LDI     A,#0
+1$:
         STA     #(VMEM)
         RTN
 

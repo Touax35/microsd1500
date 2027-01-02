@@ -5,6 +5,7 @@
         .lh5801
         .include "config.inc"
         .include "limits.inc"
+        .include "vars.inc"
         .area   CODE (ABS)
         .org    ROMORG
         .macro  ENTRY   target          ; 4 bytes
