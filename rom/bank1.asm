@@ -71,6 +71,7 @@ PWRON1: PSH     X
         LOP     .+2-4$
         STA     #(NOPN)
         STA     #(VBNK)
+        STA     #(VGEN)
         XP      VMAG
         YP      TMAG
         LDI     UL,#3
