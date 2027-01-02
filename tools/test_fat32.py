@@ -512,11 +512,15 @@ def build_rom():
     for f in (ROOT / "rom").iterdir():
         shutil.copy(f, SIM)
     (SIM / "limits.inc").write_text("TMOINI = 0xFF\nTMOTOK = 0xFC\nDIRMAX = 0xFFC0\nCM0TRY = 5\n")
-    for name in ("microsd1500", "test_main"):
+    for name in ("microsd1500", "bank1", "test_main"):
         subprocess.run([AS, "-l", "-o", "-s", name + ".asm"], check=True, cwd=SIM)
         subprocess.run([LD, "-n", "-i", name], check=True, cwd=SIM)
+        if name == "microsd1500":               # bank 1 needs the addresses of the bank switch routines
+            subprocess.run([sys.executable, ROOT / "tools/mkrom.py", "symbols", SIM / "microsd1500.sym",
+                            SIM / "common.inc"], check=True)
     low, high = SIM / "low.bin", SIM / "high.bin"
-    subprocess.run([sys.executable, ROOT / "tools/mkrom.py", SIM / "microsd1500.hex", low, high], check=True)
+    subprocess.run([sys.executable, ROOT / "tools/mkrom.py", SIM / "microsd1500.hex", SIM / "bank1.hex",
+                    low, high], check=True)
     subprocess.run([sys.executable, PC1500 / "tools/microsd1500_rom2vhdl.py", low, high,
                     SIM / "microsd1500_rom_pkg.vhd"], check=True)
     with open(SIM / "rom.txt", "w") as f:       # Intel HEX to "address byte" lines
